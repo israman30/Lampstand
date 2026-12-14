@@ -9,7 +9,7 @@ import SwiftUI
 
 // MARK: - Selected Chapter Header Section
 struct SelectedChapterHeaderView: View {
-    var viewModel: BibleBrowserViewModel
+    @ObservedObject var viewModel: BibleBrowserViewModel
     var previous: () -> Void
     var next: () -> Void
     

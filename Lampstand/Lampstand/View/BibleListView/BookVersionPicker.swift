@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct BookVersionPicker: View {
-    @State var viewModel: BibleBrowserViewModel
+    @ObservedObject var viewModel: BibleBrowserViewModel
     var body: some View {
         Section {
             Picker("Book", selection: Binding(

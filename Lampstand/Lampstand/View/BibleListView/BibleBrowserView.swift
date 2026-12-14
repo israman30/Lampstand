@@ -20,10 +20,17 @@ struct BibleBrowserView: View {
     private var appearanceRawValue: String = LampstandAppearance.system.rawValue
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init() {
+    init(networkManager: NetworkManagerProtocol = NetworkManager(), verseStore: VerseStoreProtocol? = nil) {
         self._viewModel = StateObject(
-            wrappedValue: BibleBrowserViewModel(networkManager: NetworkManager())
+            wrappedValue: BibleBrowserViewModel(
+                networkManager: networkManager,
+                verseStore: verseStore
+            )
         )
+    }
+
+    init() {
+        self.init(networkManager: NetworkManager(), verseStore: nil)
     }
 
     var body: some View {
@@ -271,9 +278,48 @@ struct BibleBrowserView: View {
 }
 
 #if DEBUG
+private final class BibleBrowserPreviewNetworkManager: NetworkManagerProtocol {
+    func fetchChapter(book: String, chapter: Int, version: String) async throws -> [Verse] {
+        let verses = [
+            Verse(book: book, chapter: chapter, verse: 1, text: "In the beginning God created the heavens and the earth."),
+            Verse(book: book, chapter: chapter, verse: 2, text: "And the earth was without form and void."),
+            Verse(book: book, chapter: chapter, verse: 3, text: "And God said, Let there be light: and there was light."),
+            Verse(book: book, chapter: chapter, verse: 4, text: "And God saw the light, that it was good."),
+            Verse(book: book, chapter: chapter, verse: 5, text: "And God called the light Day, and the darkness he called Night.")
+        ]
+        return verses
+    }
+
+    func fetchChapterPage(book: String, chapter: Int, totalChapters: Int, version: String) async throws -> ChapterPage {
+        let verses = try await fetchChapter(book: book, chapter: chapter, version: version)
+        return ChapterPage(
+            book: book,
+            chapter: chapter,
+            verses: verses,
+            previousChapter: chapter > 1 ? chapter - 1 : nil,
+            nextChapter: chapter < totalChapters ? chapter + 1 : nil
+        )
+    }
+
+    func fetchVerse(book: String, chapter: Int, verse: Int, version: String) async throws -> Verse {
+        Verse(book: book, chapter: chapter, verse: verse, text: "Preview verse text")
+    }
+}
+
+private final class BibleBrowserPreviewVerseStore: VerseStoreProtocol {
+    func fetchVerse(book: String, chapter: Int, verse: Int, version: String) async -> Verse? { nil }
+    func fetchChapter(book: String, chapter: Int, version: String) async -> [Verse] { [] }
+    func upsert(verse: Verse, bookFallback: String, version: String) async {}
+    func upsert(verses: [Verse], bookFallback: String, chapter: Int, version: String) async {}
+}
+
 struct BibleBrowserView_Previews: PreviewProvider {
     static var previews: some View {
-        BibleBrowserView()
+        BibleBrowserView(
+            networkManager: BibleBrowserPreviewNetworkManager(),
+            verseStore: BibleBrowserPreviewVerseStore()
+        )
+        .previewDisplayName("Bible Reader")
     }
 }
 #endif
